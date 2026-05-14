@@ -17,7 +17,14 @@ async function bootstrap() {
 
   app.useGlobalFilters(new DomainExceptionFilter());
 
-  app.enableCors({ origin: 'http://localhost:5173' });
+  app.enableCors({
+  origin: [
+    'http://localhost:5173',
+    'https://mvpcrud-react.vercel.app'
+  ],
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  credentials: true,
+});
 
   await app.listen(3001);
 }
