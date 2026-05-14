@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String    @id @default(dbgenerated("gen_random_uuid()::TEXT"))
+  name         String    @db.VarChar(100)
+  email        String    @unique @db.VarChar(150)
+  passwordHash String    @map("password_hash")
+  role         String    @default("editor") @db.VarChar(20)
+  avatarUrl    String?   @map("avatar_url")
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@map("admin_users")
+}
+
+model Tour {
+  id              String            @id @default(dbgenerated("gen_random_uuid()::text")) @db.Text
+  slug            String            @unique @db.VarChar(200)
+  category        String?           @db.VarChar(30)
+  durationDays    Int?              @map("duration_days")
+  durationHours   Int?              @map("duration_hours")
+  difficulty      Int?
+  minGroupSize    Int               @default(1) @map("min_group_size")
+  maxGroupSize    Int               @default(15) @map("max_group_size")
+  pricePerPerson  Decimal           @db.Decimal(10, 2) @map("price_per_person")
+  discount3to5Pax Decimal           @default(10.00) @db.Decimal(5, 2) @map("discount_3_5_pax")
+  discount6Plus   Decimal           @default(20.00) @db.Decimal(5, 2) @map("discount_6_plus")
+  bestSeasons     String[]          @map("best_seasons")
+  thumbnailUrl    String?           @map("thumbnail_url") @db.Text
+  status          String            @default("draft") @db.VarChar(20)
+  totalBookings   Int               @default(0) @map("total_bookings")
+  totalRevenue    Decimal           @default(0) @db.Decimal(10, 2) @map("total_revenue")
+  avgRating       Decimal           @default(0) @db.Decimal(3, 2) @map("avg_rating")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at")
+
+  translations    TourTranslation[]
+  availability    TourAvailability[]
+
+  @@map("tours")
+}
+
+model TourTranslation {
+  id               String   @id @default(dbgenerated("gen_random_uuid()::text")) @db.Text
+  tourId           String   @map("tour_id") @db.Text
+  language         String   @db.VarChar(10)
+  name             String?  @db.VarChar(200)
+  shortDescription String?  @map("short_description") @db.Text
+  fullDescription  String?  @map("full_description") @db.Text
+  meetingPoint     String?  @map("meeting_point") @db.Text
+  metaTitle        String?  @map("meta_title") @db.VarChar(200)
+  metaDescription  String?  @map("meta_description") @db.Text
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
+
+  tour Tour @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, language])
+  @@map("tour_translations")
+}
+
+model TourAvailability {
+  id             String   @id @default(dbgenerated("gen_random_uuid()::text")) @db.Text
+  tourId         String   @map("tour_id") @db.Text
+  date           DateTime @db.Date
+  availableSeats Int      @map("available_seats")
+  bookedSeats    Int      @default(0) @map("booked_seats")
+  specialPrice   Decimal? @db.Decimal(10, 2) @map("special_price")
+  status         String   @default("available") @db.VarChar(20)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  tour Tour @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, date])
+  @@map("tour_availability")
+}
